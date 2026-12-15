@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PivotSheet — DHIS2 Event Analytics App</title>
+    <meta name="description" content="DHIS2 App Shell application for listing DHIS2 Event Visualization favorites and analyzing live DHIS2 event analytics with Excel-like collapsible pivot tables and synced charts." />
+    <meta property="og:title" content="PivotSheet — DHIS2 Event Analytics App" />
+    <meta property="og:description" content="DHIS2 App Shell application for listing DHIS2 Event Visualization favorites and analyzing live DHIS2 event analytics with Excel-like collapsible pivot tables and synced charts." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#F3F5F7] text-[#0F172A] antialiased selection:bg-[#DCFCE7] selection:text-[#166534]">
+    <!-- 1. DHIS2 App Shell Boot Screen (shown while checking native DHIS2 session or server env) -->
+    <div id="dhis2BootScreen" class="min-h-screen flex flex-col items-center justify-center bg-[#F3F5F7] p-6">
+      <div class="flex flex-col items-center gap-4 text-center">
+        <div class="w-10 h-10 rounded-full border-3 border-[#2C6693]/20 border-t-[#2C6693] animate-spin"></div>
+        <div class="space-y-1">
+          <div class="font-display text-sm font-semibold text-[#0F172A]">DHIS2 App Shell</div>
+          <div id="dhis2BootStatusText" class="text-xs text-[#64748B]">Connecting to DHIS2 server...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Native-style DHIS2 Server Connection Gate (app loads only after connecting to DHIS2) -->
+    <div id="dhis2ConnectionGate" class="hidden min-h-screen flex flex-col bg-[#F3F5F7]">
+      <header class="h-12 bg-[#2C6693] text-white px-5 flex items-center justify-between border-b border-[#1E4B6E] shrink-0">
+        <div class="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true" class="shrink-0">
+            <rect width="64" height="64" rx="10" fill="#FFFFFF" fill-opacity="0.16" />
+            <rect x="13" y="15" width="38" height="34" rx="3" fill="#FFFFFF" />
+            <line x1="13" y1="25" x2="51" y2="25" stroke="#2C6693" stroke-width="2" />
+            <line x1="27" y1="15" x2="27" y2="49" stroke="#2C6693" stroke-width="2" />
+            <rect x="31" y="29" width="16" height="4" rx="1" fill="#15803D" />
+            <rect x="31" y="37" width="11" height="4" rx="1" fill="#0284C7" />
+          </svg>
+          <span class="font-display text-[15px] font-bold tracking-tight">DHIS2 · PivotSheet</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href="/api/dhis2/download-app-zip"
+            download="pivotsheet-dhis2-1.0.0.zip"
+            class="h-8 px-3 inline-flex items-center text-xs font-semibold text-[#0F172A] bg-white hover:bg-[#F1F5F9] rounded-md transition-colors whitespace-nowrap shrink-0"
+          >
+            Download DHIS2 Zip
+          </a>
+          <button
+            type="button"
+            id="gateBackToAppBtn"
+            class="hidden h-8 px-3 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 rounded-md transition-colors whitespace-nowrap shrink-0"
+          >
+            Back to Workspace
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 flex items-center justify-center p-5 sm:p-8">
+        <div class="w-full max-w-md bg-white border border-[#D5DDE5] rounded-md shadow-xs overflow-hidden">
+          <div class="px-6 py-5 border-b border-[#E2E8F0]">
+            <h1 class="font-display text-lg font-bold text-[#0F172A]">Sign in to DHIS2</h1>
+            <p class="text-xs text-[#475569] mt-1 leading-relaxed">
+              Connect to a live DHIS2 server to launch the App Shell, load the native Apps menu, and list Event Visualization favorites.
+            </p>
+          </div>
+
+          <form id="dhis2ConnectForm" class="p-6 space-y-4 text-sm">
+            <div id="connectGateError" class="hidden px-3 py-2.5 bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-md text-xs leading-relaxed"></div>
+
+            <div class="space-y-1.5">
+              <label for="dhis2BaseUrlInput" class="block text-xs font-semibold text-[#0F172A]">Server URL</label>
+              <input
+                id="dhis2BaseUrlInput"
+                type="url"
+                required
+                placeholder="https://play.im.dhis2.org/stable-2-41-3"
+                class="w-full h-10 px-3 text-xs font-mono border border-[#CBD5E1] rounded-md bg-white text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2C6693] focus:ring-2 focus:ring-[#2C6693]/15"
+              />
+              <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-[#64748B]">
+                <span>Play servers:</span>
+                <button type="button" data-preset-dhis2="https://play.im.dhis2.org/stable-2-41-3" class="preset-dhis2-btn text-[#2C6693] font-semibold hover:underline">2.41 Stable</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" data-preset-dhis2="https://play.im.dhis2.org/stable-2-40-5" class="preset-dhis2-btn text-[#2C6693] font-semibold hover:underline">2.40 Stable</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" data-preset-dhis2="https://play.im.dhis2.org/dev" class="preset-dhis2-btn text-[#2C6693] font-semibold hover:underline">Dev</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="block text-xs font-semibold text-[#0F172A]">Authentication</span>
+              <div class="flex items-center p-0.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-md w-fit">
+                <button type="button" data-auth-mode="basic" class="auth-mode-btn px-3 py-1.5 text-xs font-medium rounded-sm whitespace-nowrap">Username &amp; Password</button>
+                <button type="button" data-auth-mode="pat" class="auth-mode-btn px-3 py-1.5 text-xs font-medium rounded-sm whitespace-nowrap">Access Token</button>
+                <button type="button" data-auth-mode="env" id="authModeEnvBtn" class="hidden auth-mode-btn px-3 py-1.5 text-xs font-medium rounded-sm whitespace-nowrap">Server Secrets</button>
+              </div>
+            </div>
+
+            <div id="authBasicFields" class="space-y-3">
+              <div class="space-y-1">
+                <label for="dhis2UsernameInput" class="block text-xs font-medium text-[#334155]">Username</label>
+                <input
+                  id="dhis2UsernameInput"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="Enter DHIS2 username"
+                  class="w-full h-10 px-3 text-xs border border-[#CBD5E1] rounded-md bg-white text-[#0F172A] focus:outline-none focus:border-[#2C6693] focus:ring-2 focus:ring-[#2C6693]/15"
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="dhis2PasswordInput" class="block text-xs font-medium text-[#334155]">Password</label>
+                <input
+                  id="dhis2PasswordInput"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter DHIS2 password"
+                  class="w-full h-10 px-3 text-xs border border-[#CBD5E1] rounded-md bg-white text-[#0F172A] focus:outline-none focus:border-[#2C6693] focus:ring-2 focus:ring-[#2C6693]/15"
+                />
+              </div>
+            </div>
+
+            <div id="authPatFields" class="hidden space-y-1">
+              <label for="dhis2TokenInput" class="block text-xs font-medium text-[#334155]">Personal Access Token</label>
+              <input
+                id="dhis2TokenInput"
+                type="password"
+                autocomplete="off"
+                placeholder="d2pat_..."
+                class="w-full h-10 px-3 text-xs font-mono border border-[#CBD5E1] rounded-md bg-white text-[#0F172A] focus:outline-none focus:border-[#2C6693] focus:ring-2 focus:ring-[#2C6693]/15"
+              />
+            </div>
+
+            <div id="authEnvNotice" class="hidden px-3 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-[#475569]">
+              Server environment credentials will be used automatically without exposing secrets to the browser.
+            </div>
+
+            <button
+              type="submit"
+              id="submitConnectDhis2Btn"
+              class="w-full h-10 px-4 text-xs font-semibold text-white bg-[#2C6693] rounded-md hover:bg-[#235277] disabled:opacity-50 transition-colors"
+            >
+              Sign in to DHIS2
+            </button>
+
+            <p class="text-[11px] text-[#64748B] leading-relaxed">
+              Credentials stay strictly in active browser memory during live testing. When installed inside DHIS2 App Management, your existing DHIS2 session connects automatically.
+            </p>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <!-- 3. Main DHIS2 App Shell (revealed only after DHIS2 server connection succeeds) -->
+    <div id="dhis2AppShell" class="hidden min-h-screen flex flex-col bg-[#F8FAFC]">
+      <!-- Native-style DHIS2 Header Bar (#2C6693, 48px) -->
+      <header class="h-12 bg-[#2C6693] text-white px-4 flex items-center justify-between gap-6 shrink-0 border-b border-[#1E4B6E]">
+        <!-- Zone 1: Native DHIS2 Home Logo + System/App Title -->
+        <div class="flex items-center gap-3 min-w-0 shrink-0">
+          <a
+            id="dhis2HomeLink"
+            href="#top"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Go to DHIS2 Home"
+            class="flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-sm"
+          >
+            <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true" class="shrink-0">
+              <rect width="64" height="64" rx="10" fill="#FFFFFF" fill-opacity="0.18" />
+              <rect x="13" y="15" width="38" height="34" rx="3" fill="#FFFFFF" />
+              <line x1="13" y1="25" x2="51" y2="25" stroke="#2C6693" stroke-width="2" />
+              <line x1="27" y1="15" x2="27" y2="49" stroke="#2C6693" stroke-width="2" />
+              <rect x="31" y="29" width="16" height="4" rx="1" fill="#15803D" />
+              <rect x="31" y="37" width="11" height="4" rx="1" fill="#0284C7" />
+            </svg>
+            <span id="shellSystemName" class="font-display text-sm font-bold tracking-tight text-white">DHIS2</span>
+          </a>
+          <span aria-hidden="true" class="h-4 w-px bg-white/30 shrink-0"></span>
+          <span id="shellAppTitle" class="font-display text-sm font-medium text-white/95 truncate max-w-[200px] sm:max-w-[260px]">
+            PivotSheet
+          </span>
+        </div>
+
+        <!-- Zone 2: Clean single-line Workspace Navigation -->
+        <nav class="hidden md:flex items-center gap-6 text-xs sm:text-sm font-medium text-white/80">
+          <button
+            type="button"
+            data-nav-tab="pivot"
+            class="nav-tab-btn py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 text-white border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            Pivot View
+          </button>
+          <button
+            type="button"
+            data-nav-tab="raw"
+            class="nav-tab-btn py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            Raw Data
+          </button>
+          <button
+            type="button"
+            id="openManifestNavBtn"
+            class="py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            App Shell
+          </button>
+        </nav>
+
+        <!-- Zone 3: Native DHIS2 HeaderBar Right Utilities (Export HTML, Native Apps Menu, Profile Avatar) -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            id="exportHtmlBtn"
+            disabled
+            class="h-8 px-3 text-xs font-semibold text-[#0F172A] bg-white rounded-md hover:bg-[#F1F5F9] disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          >
+            Export HTML
+          </button>
+
+          <!-- Native DHIS2 Apps Menu (9-dot launcher with search + 3-col icon tile grid) -->
+          <div class="relative">
+            <button
+              type="button"
+              id="dhis2AppsBtn"
+              title="DHIS2 Apps"
+              aria-label="Open DHIS2 Apps Menu"
+              class="w-9 h-9 inline-flex items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="3.8" height="3.8" rx="0.6" />
+                <rect x="7.1" y="1.5" width="3.8" height="3.8" rx="0.6" />
+                <rect x="12.7" y="1.5" width="3.8" height="3.8" rx="0.6" />
+                <rect x="1.5" y="7.1" width="3.8" height="3.8" rx="0.6" />
+                <rect x="7.1" y="7.1" width="3.8" height="3.8" rx="0.6" />
+                <rect x="12.7" y="7.1" width="3.8" height="3.8" rx="0.6" />
+                <rect x="1.5" y="12.7" width="3.8" height="3.8" rx="0.6" />
+                <rect x="7.1" y="12.7" width="3.8" height="3.8" rx="0.6" />
+                <rect x="12.7" y="12.7" width="3.8" height="3.8" rx="0.6" />
+              </svg>
+            </button>
+            <div
+              id="dhis2AppsPopover"
+              class="hidden absolute right-0 mt-1.5 w-[340px] sm:w-[396px] bg-white text-[#0F172A] border border-[#D5DDE5] rounded-md shadow-xl z-40 overflow-hidden"
+            >
+              <div class="p-3 border-b border-[#E2E8F0] flex items-center gap-2 bg-[#F8FAFC]">
+                <input
+                  id="dhis2AppsSearchInput"
+                  type="search"
+                  placeholder="Search apps"
+                  aria-label="Search DHIS2 apps"
+                  class="flex-1 h-8 px-2.5 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2C6693]"
+                />
+                <a
+                  id="dhis2ManageAppsLink"
+                  href="#manage-apps"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="App Management"
+                  class="h-8 px-2.5 inline-flex items-center text-[11px] font-semibold text-[#2C6693] hover:bg-[#E2E8F0]/60 rounded-md whitespace-nowrap shrink-0"
+                >
+                  Manage
+                </a>
+              </div>
+              <div id="dhis2AppsGrid" class="p-3 max-h-[360px] overflow-y-auto grid-scroll grid grid-cols-3 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Native DHIS2 Circular User Profile Menu -->
+          <div class="relative">
+            <button
+              type="button"
+              id="dhis2ProfileBtn"
+              title="Profile & Server"
+              aria-label="Open DHIS2 Profile Menu"
+              class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-[#1C4768] hover:bg-[#163A56] border border-white/25 text-xs font-bold text-white tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            >
+              <span id="dhis2ProfileInitials">ME</span>
+            </button>
+            <div
+              id="dhis2ProfilePopover"
+              class="hidden absolute right-0 mt-1.5 w-72 bg-white text-[#0F172A] border border-[#D5DDE5] rounded-md shadow-xl z-40 overflow-hidden text-xs"
+            >
+              <div id="dhis2ProfileHeader" class="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-3"></div>
+              <div id="dhis2ProfileLinks" class="py-1.5 border-b border-[#E2E8F0]"></div>
+              <div class="p-2.5 flex items-center justify-between gap-2 bg-white">
+                <button
+                  type="button"
+                  id="profileSwitchInstanceBtn"
+                  class="h-8 px-3 font-semibold text-[#2C6693] hover:bg-[#F1F5F9] rounded-md"
+                >
+                  Switch Server
+                </button>
+                <button
+                  type="button"
+                  id="profileDisconnectBtn"
+                  class="h-8 px-3 font-semibold text-[#DC2626] hover:bg-[#FEF2F2] rounded-md"
+                >
+                  Log out
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- DHIS2 Event Favorites Dropdown & Analytics Toolbar -->
+      <section class="bg-white border-b border-[#E2E8F0] px-4 sm:px-5 py-2.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <!-- Event Favorites Dropdown (clean names without type bracket labels) -->
+          <div class="min-w-[260px] max-w-[520px] flex-1 flex items-center gap-2">
+            <select
+              id="eventFavoriteSelect"
+              aria-label="DHIS2 Event Visualization Favorite"
+              class="w-full h-9 px-2.5 text-xs font-medium bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] focus:outline-none focus:border-[#2C6693] focus:ring-2 focus:ring-[#2C6693]/15"
+            >
+              <option value="">Loading Event Favorites...</option>
+            </select>
+            <button
+              type="button"
+              id="refreshFavoritesBtn"
+              title="Reload Event Visualizations from DHIS2"
+              class="h-9 px-3 text-xs font-medium text-[#475569] bg-white border border-[#CBD5E1] rounded-md hover:bg-[#F8FAFC] hover:text-[#0F172A] whitespace-nowrap shrink-0"
+            >
+              Reload
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- DHIS2 Analytics Mode Switcher (visible when a DHIS2 Favorite is active) -->
+            <div id="dhis2ModeWrap" class="hidden items-center p-0.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-md shrink-0">
+              <button type="button" data-dhis2-mode="aggregate" class="dhis2-mode-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                Aggregate
+              </button>
+              <button type="button" data-dhis2-mode="query" class="dhis2-mode-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                Raw Events
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Toolbar: Metadata, Search, Table|Chart View Toggle, Totals, Expand/Collapse, CSV -->
+        <div class="mt-2 pt-2 border-t border-[#F1F5F9] flex flex-wrap items-center justify-between gap-2.5">
+          <div id="datasetSummaryMeta" class="text-xs text-[#475569] flex items-center gap-2 min-w-0 truncate">
+            <span>Select an Event Visualization from the dropdown above</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="globalSearchInput"
+              type="search"
+              placeholder="Search rows..."
+              aria-label="Search dataset rows"
+              class="h-8 w-44 pl-2.5 pr-2.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#2C6693]"
+            />
+
+            <!-- View Mode Toggle: Table (default) | Chart (Split removed) -->
+            <div id="layoutModeGroup" class="flex items-center p-0.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-md">
+              <button type="button" data-layout-mode="table" class="layout-mode-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                Table
+              </button>
+              <button type="button" data-layout-mode="chart" class="layout-mode-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                Chart
+              </button>
+            </div>
+
+            <div class="relative">
+              <button
+                type="button"
+                id="totalsMenuBtn"
+                class="h-8 px-2.5 text-xs font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC] whitespace-nowrap shrink-0"
+              >
+                Totals
+              </button>
+              <div
+                id="totalsMenuPopover"
+                class="hidden absolute right-0 mt-1.5 w-60 bg-white border border-[#E2E8F0] rounded-md shadow-lg p-3 z-30 text-xs space-y-2.5"
+              >
+                <div class="font-semibold text-[#0F172A] pb-1.5 border-b border-[#F1F5F9]">Subtotals &amp; Grand Totals</div>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span class="text-[#334155]">Row Subtotals</span>
+                  <input type="checkbox" id="optRowSubtotals" class="accent-[#15803D] w-4 h-4" checked />
+                </label>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span class="text-[#334155]">Column Subtotals</span>
+                  <input type="checkbox" id="optColSubtotals" class="accent-[#15803D] w-4 h-4" checked />
+                </label>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span class="text-[#334155]">Grand Total Row</span>
+                  <input type="checkbox" id="optColGrandTotal" class="accent-[#15803D] w-4 h-4" checked />
+                </label>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span class="text-[#334155]">Grand Total Column</span>
+                  <input type="checkbox" id="optRowGrandTotal" class="accent-[#15803D] w-4 h-4" checked />
+                </label>
+              </div>
+            </div>
+
+            <button type="button" id="expandAllBtn" class="h-8 px-2.5 text-xs font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC] whitespace-nowrap shrink-0">
+              Expand All
+            </button>
+            <button type="button" id="collapseAllBtn" class="h-8 px-2.5 text-xs font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC] whitespace-nowrap shrink-0">
+              Collapse All
+            </button>
+            <button type="button" id="exportCsvBtn" disabled class="h-8 px-2.5 text-xs font-semibold text-[#0F172A] bg-white border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0">
+              Export CSV
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="hidden mx-5 mt-3 px-4 py-2.5 bg-[#FEF2F2] border border-[#FECACA] rounded-md flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-[#991B1B]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-semibold shrink-0">Notice:</span>
+          <span id="errorBannerText" class="truncate sm:whitespace-normal"></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="dismissErrorBtn" class="h-8 px-2.5 text-xs font-medium text-[#991B1B] hover:underline">
+            Dismiss
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Pane Analytical Workspace: Main Pivot Viewport + Right Pivot Field Builder -->
+      <main id="workspaceMain" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <!-- Center Analytical Viewport -->
+        <section class="flex-1 min-w-0 flex flex-col p-4 sm:p-5 gap-4 overflow-y-auto">
+          <!-- Pivot Workspace Tab -->
+          <div id="pivotTabPanel" class="flex flex-col gap-4 min-h-0 flex-1">
+            <!-- Loading Skeleton -->
+            <div id="loadingSkeleton" class="hidden bg-white border border-[#E2E8F0] rounded-md p-4 space-y-2.5">
+              <div class="h-5 w-56 bg-[#E2E8F0] rounded animate-pulse"></div>
+              <div class="h-9 w-full bg-[#F1F5F9] rounded animate-pulse"></div>
+              <div class="h-9 w-full bg-[#F8FAFC] rounded animate-pulse"></div>
+              <div class="h-9 w-full bg-[#F1F5F9] rounded animate-pulse"></div>
+              <div class="h-9 w-full bg-[#F8FAFC] rounded animate-pulse"></div>
+              <div class="h-9 w-full bg-[#F1F5F9] rounded animate-pulse"></div>
+            </div>
+
+            <!-- Empty Dataset State (after DHIS2 connection, before selecting a favorite) -->
+            <div id="emptyDatasetState" class="hidden bg-white border border-[#E2E8F0] rounded-md p-8 sm:p-10 text-center max-w-xl mx-auto my-8">
+              <h2 class="font-display text-lg font-bold text-[#0F172A] mb-2">Select a DHIS2 Event Visualization</h2>
+              <p id="emptyStateHintText" class="text-sm text-[#475569] leading-relaxed">
+                Choose an Event Visualization favorite from the dropdown above to populate the pivot table.
+              </p>
+            </div>
+
+            <!-- Synced Pivot Chart Container (shown only in Chart view) -->
+            <div id="pivotChartCard" class="hidden bg-white border border-[#E2E8F0] rounded-md p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div class="min-w-0">
+                  <h2 class="font-display text-sm font-semibold text-[#0F172A]">Pivot Chart</h2>
+                  <p id="chartSubtitle" class="text-xs text-[#475569] truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <select
+                    id="chartMetricSelect"
+                    aria-label="Chart metric"
+                    class="hidden h-8 px-2.5 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A]"
+                  ></select>
+                  <div class="flex items-center p-0.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-md">
+                    <button type="button" data-chart-type="bar" class="chart-type-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                      Grouped Bar
+                    </button>
+                    <button type="button" data-chart-type="stackedBar" class="chart-type-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                      Stacked Bar
+                    </button>
+                    <button type="button" data-chart-type="line" class="chart-type-btn px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap shrink-0">
+                      Line
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div id="chartLegend" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-2 text-xs text-[#475569]"></div>
+              <div id="chartStage" class="relative w-full h-[380px]"></div>
+            </div>
+
+            <!-- Collapsible Excel-Style Pivot Table Card (default view) -->
+            <div id="pivotTableCard" class="hidden bg-white border border-[#E2E8F0] rounded-md flex flex-col min-h-0 flex-1 overflow-hidden">
+              <div class="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div id="pivotSummaryLine" class="text-xs text-[#475569]"></div>
+                <div class="text-xs text-[#64748B]">Click any value cell to inspect records · Click headers to sort</div>
+              </div>
+              <div id="pivotTableScroll" class="grid-scroll overflow-auto flex-1 max-h-[calc(100vh-230px)]">
+                <table id="pivotTableEl" class="w-full border-collapse text-[13px] text-[#0F172A]"></table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Raw Data Tab Panel -->
+          <div id="rawTabPanel" class="hidden flex-col gap-4 min-h-0 flex-1">
+            <div class="bg-white border border-[#E2E8F0] rounded-md p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="font-display text-sm font-semibold text-[#0F172A]">Detected Column Schema</h2>
+                <span id="schemaCountMeta" class="text-xs text-[#475569]"></span>
+              </div>
+              <div class="grid-scroll overflow-x-auto max-h-56 border border-[#E2E8F0] rounded-sm">
+                <table id="schemaTableEl" class="w-full border-collapse text-xs"></table>
+              </div>
+            </div>
+
+            <div class="bg-white border border-[#E2E8F0] rounded-md flex flex-col min-h-0 flex-1 overflow-hidden">
+              <div class="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
+                <h2 class="font-display text-sm font-semibold text-[#0F172A]">Source Records</h2>
+                <div class="flex items-center gap-2 text-xs text-[#475569]">
+                  <span id="rawPageMeta" class="font-mono tabular-nums"></span>
+                  <button type="button" id="rawPrevPageBtn" class="h-8 px-2.5 bg-white border border-[#E2E8F0] rounded-sm hover:bg-[#F1F5F9] disabled:opacity-40">Prev</button>
+                  <button type="button" id="rawNextPageBtn" class="h-8 px-2.5 bg-white border border-[#E2E8F0] rounded-sm hover:bg-[#F1F5F9] disabled:opacity-40">Next</button>
+                </div>
+              </div>
+              <div class="grid-scroll overflow-auto flex-1 max-h-[520px]">
+                <table id="rawDataTableEl" class="w-full border-collapse text-xs"></table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right-Hand Pivot Field Builder Sidebar -->
+        <aside id="fieldBuilderSidebar" class="w-full lg:w-[292px] bg-white border-t lg:border-t-0 lg:border-l border-[#E2E8F0] p-4 flex flex-col gap-3 shrink-0 overflow-y-auto">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-sm font-semibold text-[#0F172A]">Pivot Fields</h2>
+          </div>
+
+          <input
+            id="fieldSearchInput"
+            type="search"
+            placeholder="Filter fields..."
+            aria-label="Filter fields"
+            class="h-8 w-full px-2.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#2C6693]"
+          />
+
+          <div class="border border-[#E2E8F0] rounded-md bg-[#F8FAFC] p-1.5 max-h-48 overflow-y-auto grid-scroll" id="fieldsPool"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <div class="drop-zone border border-[#E2E8F0] rounded-md bg-[#F8FAFC] p-2.5 min-h-[72px]" data-zone="filters">
+              <div class="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
+                <span>Filters</span>
+                <span id="countFilters" class="font-mono tabular-nums text-[11px] text-[#64748B]">0</span>
+              </div>
+              <div id="zoneFiltersList" class="space-y-1.5"></div>
+            </div>
+
+            <div class="drop-zone border border-[#E2E8F0] rounded-md bg-[#F8FAFC] p-2.5 min-h-[72px]" data-zone="columns">
+              <div class="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
+                <span>Columns</span>
+                <span id="countColumns" class="font-mono tabular-nums text-[11px] text-[#64748B]">0</span>
+              </div>
+              <div id="zoneColumnsList" class="space-y-1.5"></div>
+            </div>
+
+            <div class="drop-zone border border-[#E2E8F0] rounded-md bg-[#F8FAFC] p-2.5 min-h-[72px]" data-zone="rows">
+              <div class="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
+                <span>Rows</span>
+                <span id="countRows" class="font-mono tabular-nums text-[11px] text-[#64748B]">0</span>
+              </div>
+              <div id="zoneRowsList" class="space-y-1.5"></div>
+            </div>
+
+            <div class="drop-zone border border-[#E2E8F0] rounded-md bg-[#F8FAFC] p-2.5 min-h-[82px]" data-zone="values">
+              <div class="flex items-center justify-between text-xs font-semibold text-[#475569] mb-2">
+                <span>Values</span>
+                <span id="countValues" class="font-mono tabular-nums text-[11px] text-[#64748B]">0</span>
+              </div>
+              <div id="zoneValuesList" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- DHIS2 App Shell & Deployment Info Modal -->
+    <div id="manifestModalBackdrop" class="hidden fixed inset-0 bg-[#0F172A]/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white border border-[#E2E8F0] rounded-md shadow-2xl w-full max-w-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 class="font-display text-base font-semibold text-[#0F172A]">DHIS2 App Shell &amp; Packaging</h3>
+          <button type="button" id="closeManifestModalBtn" class="text-xs font-semibold text-[#475569] hover:text-[#0F172A] px-2 py-1">Close</button>
+        </div>
+        <div class="p-5 space-y-4 text-xs text-[#334155]">
+          <div class="grid grid-cols-2 gap-3 p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md">
+            <div>
+              <div class="text-[#64748B]">App Shell Mode</div>
+              <div id="shellRuntimeModeValue" class="font-semibold text-[#0F172A] mt-0.5">External Dev Proxy</div>
+            </div>
+            <div>
+              <div class="text-[#64748B]">DHIS2 Min Version</div>
+              <div class="font-mono font-semibold text-[#0F172A] mt-0.5">2.38+</div>
+            </div>
+            <div>
+              <div class="text-[#64748B]">App Platform Config</div>
+              <div class="font-mono font-semibold text-[#0F172A] mt-0.5">d2.config.js · manifest.webapp</div>
+            </div>
+            <div>
+              <div class="text-[#64748B]">Connected Server</div>
+              <div id="shellConnectedHostValue" class="font-mono font-semibold text-[#0F172A] mt-0.5 truncate">Not connected</div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-semibold text-[#0F172A]">Install in a Live DHIS2 Instance</div>
+            <ol class="list-decimal pl-4 space-y-1 leading-relaxed text-[#475569]">
+              <li>Download the packaged <code class="font-mono bg-[#F1F5F9] px-1 py-0.5 rounded">pivotsheet-dhis2-1.0.0.zip</code> archive below (already built with <code class="font-mono bg-[#F1F5F9] px-1 py-0.5 rounded">manifest.webapp</code>, <code class="font-mono bg-[#F1F5F9] px-1 py-0.5 rounded">icon.svg</code>, and relative assets at the zip root).</li>
+              <li>In your DHIS2 server, open <strong>App Management → Manual Install</strong> and upload the zip file.</li>
+              <li>Once installed and launched from DHIS2, the App Shell connects automatically using your active DHIS2 session cookie.</li>
+            </ol>
+          </div>
+
+          <div id="downloadDhis2ZipModalWrap" class="pt-3 border-t border-[#E2E8F0] flex items-center justify-end">
+            <a
+              id="downloadDhis2ZipModalBtn"
+              href="/api/dhis2/download-app-zip"
+              download="pivotsheet-dhis2-1.0.0.zip"
+              class="h-9 px-4 inline-flex items-center text-xs font-semibold text-white bg-[#2C6693] hover:bg-[#235277] rounded-md transition-colors whitespace-nowrap"
+            >
+              Download DHIS2 Installable Zip
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per-Field Value Filter Checklist Modal -->
+    <div id="filterModalBackdrop" class="hidden fixed inset-0 bg-[#0F172A]/25 z-40 flex items-center justify-center p-4">
+      <div class="bg-white border border-[#E2E8F0] rounded-md shadow-xl w-full max-w-sm flex flex-col max-h-[80vh]">
+        <div class="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 id="filterModalTitle" class="font-display text-sm font-semibold text-[#0F172A]">Filter Field</h3>
+          <button type="button" id="closeFilterModalBtn" class="text-xs font-semibold text-[#475569] hover:text-[#0F172A] px-2 py-1">Close</button>
+        </div>
+        <div class="p-3 border-b border-[#F1F5F9] space-y-2">
+          <input
+            id="filterValueSearch"
+            type="search"
+            placeholder="Search distinct values..."
+            class="h-9 w-full px-3 text-xs border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#2C6693]"
+          />
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-3">
+              <button type="button" id="filterSelectAllBtn" class="font-semibold text-[#15803D] hover:underline">Select All</button>
+              <button type="button" id="filterClearAllBtn" class="font-semibold text-[#475569] hover:underline">Clear All</button>
+            </div>
+            <span id="filterSelectedCount" class="text-[#64748B] font-mono tabular-nums"></span>
+          </div>
+        </div>
+        <div id="filterChecklistBody" class="p-2 overflow-y-auto flex-1 space-y-0.5 text-xs grid-scroll"></div>
+        <div class="px-4 py-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
+          <button type="button" id="cancelFilterBtn" class="h-9 px-3 text-xs font-medium border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC]">Cancel</button>
+          <button type="button" id="applyFilterBtn" class="h-9 px-4 text-xs font-semibold text-white bg-[#15803D] rounded-md hover:bg-[#166534]">Apply Filter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide-Over Cell Drill-Down Inspector Drawer -->
+    <div id="drillDownBackdrop" class="hidden fixed inset-0 bg-[#0F172A]/25 z-40 flex justify-end">
+      <div class="bg-white border-l border-[#E2E8F0] w-full max-w-2xl h-full flex flex-col shadow-xl">
+        <div class="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-4 shrink-0">
+          <div class="min-w-0">
+            <h3 class="font-display text-base font-semibold text-[#0F172A]">Cell Record Inspector</h3>
+            <p id="drillDownSubtitle" class="text-xs text-[#475569] truncate mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="exportDrillDownCsvBtn" class="h-8 px-3 text-xs font-semibold border border-[#E2E8F0] rounded-md hover:bg-[#F8FAFC]">
+              Download Rows CSV
+            </button>
+            <button type="button" id="closeDrillDownBtn" class="h-8 px-3 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+              Close
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-auto grid-scroll p-4">
+          <table id="drillDownTableEl" class="w-full border-collapse text-xs"></table>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

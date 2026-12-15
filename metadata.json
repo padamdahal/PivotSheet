@@ -1,0 +1,6 @@
+{
+  "name": "PivotSheet",
+  "description": "URL-powered Excel-like pivot table and analytics workspace in pure HTML and plain JavaScript with CORS proxy support for JSON, CSV, and XLSX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

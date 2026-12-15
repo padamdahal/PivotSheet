@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "key": "pivotsheet-dhis2",
+  "name": "PivotSheet Event Analytics",
+  "short_name": "PivotSheet",
+  "description": "Excel-like pivot table and visualization workspace for DHIS2 Event Visualizations.",
+  "launch_path": "index.html",
+  "appType": "APP",
+  "core_app": false,
+  "min_dhis2_version": "2.38",
+  "icons": {
+    "16": "icon.svg",
+    "48": "icon.svg",
+    "128": "icon.svg"
+  },
+  "developer": {
+    "name": "PivotSheet"
+  },
+  "default_locale": "en",
+  "activities": {
+    "dhis": {
+      "href": "*"
+    }
+  }
+}
